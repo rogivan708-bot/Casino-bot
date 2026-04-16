@@ -126,6 +126,43 @@ else if (users[id].state === 'deposit') {
 
 // кнопки админа
 bot.on('callback_query', (query) => {
+  const data = query.data.split('_');
+
+  const action = data[0];
+  const userId = data[1];
+  const amount = parseInt(data[2]);
+
+  console.log('Нажата кнопка:', action, userId, amount);
+
+  // проверка админа
+  if (query.from.id != ADMIN_ID) {
+    return bot.answerCallbackQuery(query.id, { text: '❌ Ты не админ' });
+  }
+
+  // === ВЫВОД ===
+  if (action === 'ok') {
+    users[userId].balance -= amount;
+    save();
+    bot.sendMessage(userId, `✅ Выплата одобрена: ${amount}`);
+  }
+
+  if (action === 'no') {
+    bot.sendMessage(userId, '❌ Выплата отклонена');
+  }
+
+  // === ПОПОЛНЕНИЕ ===
+  if (action === 'depok') {
+    users[userId].balance += amount;
+    save();
+    bot.sendMessage(userId, `✅ Пополнение одобрено: ${amount}`);
+  }
+
+  if (action === 'depno') {
+    bot.sendMessage(userId, '❌ Пополнение отклонено');
+  }
+
+  bot.answerCallbackQuery(query.id);
+});
   if (query.from.id !== ADMIN_ID) {
     return bot.answerCallbackQuery(query.id, { text: '❌ Не админ' });
   }
