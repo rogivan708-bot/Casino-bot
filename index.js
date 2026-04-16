@@ -53,24 +53,36 @@ bot.on('message', (msg) => {
 
   // пополнение (ручное)
   if (text === '📥 Пополнить') {
-    bot.sendMessage(id, 'Введи сумму пополнения');
-    users[id].state = 'deposit';
+  bot.sendMessage(id, 'Введи сумму пополнения');
+  users[id].state = 'deposit';
+}
+
+else if (users[id].state === 'deposit') {
+  let amount = parseInt(text);
+
+  if (isNaN(amount) || amount <= 0) {
+    bot.sendMessage(id, '❌ Введи нормальную сумму');
+    return;
   }
 
-  else if (users[id].state === 'deposit') {
-    let amount = parseInt(text);
+  users[id].state = null;
 
-    if (isNaN(amount) || amount <= 0) {
-      bot.sendMessage(id, '❌ Введи нормальную сумму');
-      return;
+  bot.sendMessage(ADMIN_CHANNEL,
+    `💰 Заявка на пополнение\n\nID: ${id}\nСумма: ${amount}`,
+    {
+      reply_markup: {
+        inline_keyboard: [
+          [
+            { text: '✅ Одобрить', callback_data: `depok_${id}_${amount}` },
+            { text: '❌ Отклонить', callback_data: `depno_${id}_${amount}` }
+          ]
+        ]
+      }
     }
+  );
 
-    users[id].balance += amount;
-    users[id].state = null;
-    save();
-
-    bot.sendMessage(id, `✅ Пополнено: ${amount}\nБаланс: ${users[id].balance}`);
-  }
+  bot.sendMessage(id, '⏳ Заявка на пополнение отправлена');
+}
 
   // вывод
   if (text === '📤 Вывести') {
@@ -125,16 +137,16 @@ bot.on('callback_query', (query) => {
 
   if (!users[userId]) return;
 
-  if (action === 'ok') {
-    users[userId].balance -= amount;
-    save();
+  if (action === 'depok') {
+  users[userId].balance += amount;
+  save();
 
-    bot.sendMessage(userId, `✅ Выплата одобрена: ${amount}`);
-  }
+  bot.sendMessage(userId, `✅ Пополнение одобрено: ${amount}`);
+}
 
-  if (action === 'no') {
-    bot.sendMessage(userId, '❌ Выплата отклонена');
-  }
+if (action === 'depno') {
+  bot.sendMessage(userId, '❌ Пополнение отклонено');
+}
 
   bot.answerCallbackQuery(query.id);
 });
